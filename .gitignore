@@ -1,0 +1,56 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Environments
+.env
+.venv
+env/
+venv/
+*.conda
+
+# MLflow
+mlruns/
+mlartifacts/
+
+# ChromaDB
+chroma_db/
+
+# Data
+data/documents/*.pdf
+data/documents/*.txt
+data/documents/*.md
+
+# Logs
+*.log
+logs/
+
+# Node
+frontend/node_modules/
+frontend/dist/
+frontend/.next/
+
+# SQLite
+*.db
+*.sqlite3
+
+# Mac
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Docker
+.docker/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
