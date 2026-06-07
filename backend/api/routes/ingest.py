@@ -33,6 +33,9 @@ async def ingest_document(file: UploadFile = File(...)):
     ) as tmp_file:
         shutil.copyfileobj(file.file, tmp_file)
         tmp_path = Path(tmp_file.name)
+        final_path = tmp_path.parent / file.filename
+        tmp_path.rename(final_path)
+        tmp_path = final_path
 
     try:
         logger.info(f"Ingesting uploaded file: {file.filename}")
