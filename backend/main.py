@@ -5,12 +5,15 @@ from loguru import logger
 
 from backend.core.config import settings
 from backend.database.logger import init_db
+from backend.mlops.tracking import setup_mlflow
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info("DocSense backend starting up...")
     await init_db()
     logger.info("Database initialised")
+
+    setup_mlflow()
 
     import httpx
     try:

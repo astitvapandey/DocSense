@@ -10,6 +10,7 @@ from backend.core.generation.prompts import RAG_PROMPT
 from backend.core.retrieval.vector_store import similarity_search
 from backend.core.retrieval.reranker import rerank
 from backend.core.config import settings
+from backend.mlops.tracking import log_query_run
 
 def format_context(documents: List[Document]) -> str:
     """
@@ -70,10 +71,12 @@ def query(
     # Build sources list for the response
     sources = [
         {
-            "filename": doc.metadata.get("filename", "unkown"),
+            "filename": doc.metadata.get("filename", "unknown"),
             "chunk_index": doc.metadata.get("chunk_index", 0),
             "rerank_score": doc.metadata.get("rerank_score", 0),
             "preview": doc.page_content[:200],
+            "chunk_size": doc.metadata.get("chunk_size", settings.chunk_size),
+            "chunk_overlap": doc.metadata.get("chunk_overlap", settings.chunk_overlap),
         }
         for doc in reranked_chunks
     ]
@@ -84,15 +87,30 @@ def query(
         f"reranked = {len(reranked_chunks)}"
     )
 
-    return {
-        "question": question,
-        "answer": answer,
-        "sources": sources,
-        "metadata": {
+    metadata = {
             "latency_ms": round(latency_ms, 2),
             "chunks_retrieved": len(retrieved_chunks),
             "chunks_after_rerank": len(reranked_chunks),
             "llm_model": settings.llm_model,
             "embedding_model": settings.embedding_model,
+            "chunk_size": sources[0]["chunk_size"] if sources else settings.chunk_size,
+            "chunk_overlap": sources[0]["chunk_overlap"] if sources else settings.chunk_overlap,
         }
+
+    # Log to MLflow
+    try:
+        log_query_run(
+            question = question,
+            answer = answer,
+            sources = sources,
+            metadata = metadata,
+        )
+    except Exception as e:
+        logger.warning(f"MLflow logging failed: {e}")
+
+    return {
+        "question": question,
+        "answer": answer,
+        "sources": sources,
+        "metadata": metadata,
     }
