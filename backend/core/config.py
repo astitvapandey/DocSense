@@ -17,7 +17,9 @@ class Settings(BaseSettings):
     chunk_overlap: int = Field(default=64)
     retrieval_top_k: int = Field(default=10)
     rerank_top_n: int = Field(default=4)
-
+    vision_chunk_size: int = Field(default=1024)
+    vision_chunk_overlap: int = Field(default=200)
+    
     # ChromaDB
     chroma_persist_dir: str = Field(default="./chroma_db")
     chroma_collection_name: str = Field(default="docsense")

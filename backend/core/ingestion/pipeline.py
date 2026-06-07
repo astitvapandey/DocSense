@@ -6,7 +6,7 @@ from langchain.schema import Document
 from backend.core.ingestion.loader import load_document, load_all_documents
 from backend.core.ingestion.chunker import chunk_documents
 from backend.core.retrieval.vector_store import add_chunks_to_store
-from backend.core.config import Settings
+from backend.core.config import Settings, settings
 
 def ingest_file(file_path: Path) -> dict:
     """
@@ -23,7 +23,15 @@ def ingest_file(file_path: Path) -> dict:
     documents = load_document(file_path)
 
     # step 2: Chunk
-    chunks = chunk_documents(documents)
+    extraction_method = documents[0].metadata.get("extraction_method", "text")
+    if extraction_method == "vision":
+        chunks = chunk_documents(
+            documents,
+            chunk_size = settings.vision_chunk_size,
+            chunk_overlap = settings.vision_chunk_overlap,
+        )
+    else:
+        chunks = chunk_documents(documents)
 
     # step 3: Embed and store
     ids = add_chunks_to_store(chunks)

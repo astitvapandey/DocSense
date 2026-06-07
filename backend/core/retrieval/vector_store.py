@@ -89,5 +89,3 @@ def get_collection_stats() -> dict:
         "embedding_model": settings.embedding_model,
         "persist_directory": str(settings.chroma_persist_path),
     }
-
-
