@@ -1,0 +1,22 @@
+[
+    {
+        "question": "What is Astitva Pandey's current job title?",
+        "reference_answer": "Data Scientist"
+    },
+    {
+        "question": "Which company did Astitva work at from March 2022 to June 2024?",
+        "reference_answer": "TVS Credit Services Pvt Ltd"
+    },
+    {
+        "question": "What LLM training techniques has Astitva worked with?",
+        "reference_answer": "Supervised fine-tuning (SFT) and RLHF (Reinforcement Learning from Human Feedback"
+    },
+    {
+        "question": "Where did Astitva complete his Masters in Data Science?",
+        "reference_answer": "Deakin University, Australia"
+    },
+    {
+        "question": "What programming languages does Astitva know?",
+        "reference_answer": "Python, SQL, R, C++ (academic)"
+    }
+]
