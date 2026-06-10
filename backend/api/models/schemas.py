@@ -13,6 +13,7 @@ class QueryRequest(BaseModel):
     question: str
     top_k: Optional[int] = None
     top_n: Optional[int] = None
+    provider: Optional[str] = None
 
 class SourceDocument(BaseModel):
     filename: str

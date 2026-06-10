@@ -32,6 +32,7 @@ def query(
         question: str,
         top_k: int = None,
         top_n: int = None,
+        provider: str = None,
 ) -> dict:
     """
     Full RAG pipeline:
@@ -58,7 +59,7 @@ def query(
     context = format_context(reranked_chunks)
 
     # step 5: Generate
-    llm = get_llm()
+    llm = get_llm(provider = provider)
     chain = RAG_PROMPT | llm | StrOutputParser()
 
     answer = chain.invoke({
@@ -91,7 +92,7 @@ def query(
             "latency_ms": round(latency_ms, 2),
             "chunks_retrieved": len(retrieved_chunks),
             "chunks_after_rerank": len(reranked_chunks),
-            "llm_model": settings.llm_model,
+            "llm_model": provider or settings.llm_model,
             "embedding_model": settings.embedding_model,
             "chunk_size": sources[0]["chunk_size"] if sources else settings.chunk_size,
             "chunk_overlap": sources[0]["chunk_overlap"] if sources else settings.chunk_overlap,

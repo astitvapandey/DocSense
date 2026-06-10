@@ -5,14 +5,9 @@ from typing import List, Dict, Optional
 from loguru import logger
 import mlflow
 
-from datasets import Dataset
-from ragas import evaluate
-from ragas.metrics import (
-    faithfulness,
-    answer_relevancy,
-    context_precision,
-    context_recall,
-)
+from ragas import evaluate, EvaluationDataset
+from ragas.dataset_schema import SingleTurnSample
+from ragas.metrics import Faithfulness, AnswerRelevancy, ContextPrecision, ContextRecall
 from ragas.llms import LangchainLLMWrapper
 from ragas.embeddings import LangchainEmbeddingsWrapper
 from langchain_ollama import ChatOllama, OllamaEmbeddings
@@ -45,26 +40,41 @@ def load_testset(path: Path) -> List[Dict]:
     
 def build_ragas_llm(model: str) -> LangchainLLMWrapper:
     """
-    Wrap a local Ollama model as a RAGAS-compatible LLM.
-    RAGAS uses this model as a judge for faithfulness and answer relevency scoring.
+    Build a RAGAS-compatible LLM wrapper.
+    Use Gemini if model starts with 'gemini', otherwise Ollama.
     """
-
-    llm = ChatOllama(
-        model = model,
-        base_url = settings.ollama_base_url,
-        temperature = 0.0 # Deterministic for evaluation
-    )
+    
+    if model.startswith("gemini"):
+        from langchain_google_genai import ChatGoogleGenerativeAI
+        llm = ChatGoogleGenerativeAI(
+            model = model,
+            google_api_key = settings.google_api_key,
+        )
+    else:
+        llm = ChatOllama(
+            model = model,
+            base_url = settings.ollama_base_url,
+            temperature = 0.0 # Deterministic for evaluation
+        )
     return LangchainLLMWrapper(llm)
 
 def build_ragas_embeddings(model: str) -> LangchainEmbeddingsWrapper:
     """
-    Wrap a local Ollama embedding model for RAGAS.
-    RAGAS uses embeddings to compute answer relevancy.
+    Build RAGAS-compatible embeddings wrapper.
+    Use Google embeddings if model starts with 'gemini', otherwise Ollama.
     """
-    embeddings = OllamaEmbeddings(
-        model = model,
-        base_url = settings.ollama_base_url,
-    )
+
+    if model.startswith("gemini"):
+        from langchain_google_genai import GoogleGenerativeAIEmbeddings
+        embeddings = GoogleGenerativeAIEmbeddings(
+            model = "models/text-embedding-004",
+            google_api_key = settings.google_api_key,
+        )
+    else:
+        embeddings = OllamaEmbeddings(
+            model = model,
+            base_url = settings.ollama_base_url,
+        )
     return LangchainEmbeddingsWrapper(embeddings)
 
 # def compute_answer_similarity(answer: str, reference: str) -> float:
@@ -109,8 +119,7 @@ def run_evaluation(config: EvalConfig = None) -> Dict:
     # collect data for RAGAS
     questions = []
     answers = []
-    contexts = []
-    ground_truths = []
+    samples = []
 
     for i, test_case in enumerate(testset):
         question = test_case["question"]
@@ -122,41 +131,33 @@ def run_evaluation(config: EvalConfig = None) -> Dict:
             question = question,
             top_k = config.retrieval_top_k,
             top_n = config.rerank_top_n,
+            provider = config.llm_model,
             )
 
         questions.append(question)
         answers.append(result["answer"])
-        contexts.append(list(s["preview"] for s in result["sources"]))
-        ground_truths.append(reference)
+        samples.append(SingleTurnSample(
+            user_input = question,
+            response = result["answer"],
+            retrieved_contexts = [s["preview"] for s in result["sources"]],
+            reference = reference,
+        ))
     
     # build RAGAS dataset
-    ragas_dataset = Dataset.from_dict({
-        "question": questions,
-        "answer": answers,
-        "contexts": contexts,
-        "ground_truth": ground_truths,
-    })
-
-    # configure RAGAS to use local Ollama models
     ragas_llm = build_ragas_llm(config.llm_model)
     ragas_embeddings = build_ragas_embeddings(config.embedding_model)
 
-    for metric in [faithfulness, answer_relevancy, context_precision, context_recall]:
-        metric.llm = ragas_llm
-        if hasattr(metric, "embeddings"):
-            metric.embeddings = ragas_embeddings
+    metrics = [
+        Faithfulness(llm = ragas_llm),
+        AnswerRelevancy(llm = ragas_llm, embeddings = ragas_embeddings),
+        ContextPrecision(llm = ragas_llm),
+        ContextRecall(llm = ragas_llm),
+    ]
 
     logger.info("Running RAGAS scoring...")
 
-    ragas_result = evaluate(
-        dataset = ragas_dataset,
-        metrics = [
-            faithfulness,
-            answer_relevancy,
-            context_precision,
-            context_recall,
-        ],
-    )
+    dataset = EvaluationDataset(samples = samples)
+    ragas_result = evaluate(dataset = dataset, metrics = metrics)
 
     scores = ragas_result.to_pandas()
 

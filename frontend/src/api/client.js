@@ -10,11 +10,12 @@ const client = axios.create({
     timeout: 60000, // 60 seconds - LLM generation can be slow
 })
 
-export const queryDocuments = async (question, topK = null, topN = null) => {
+export const queryDocuments = async (question, topK = null, topN = null, provider = null) => {
     const response = await client.post('/api/v1/query', {
         question,
         top_k: topK,
         top_n: topN,
+        provider: provider,
     })
     return response.data
 }

@@ -18,6 +18,7 @@ export default function Chat() {
     const [input, setInput] = useState('')
     const [loading, setLoading] = useState(false)
     const bottomRef = useRef(null)
+    const [provider, setProvider] = useState('mistral')
 
     useEffect(() => {
         bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -40,7 +41,7 @@ export default function Chat() {
         }])
 
         try {
-            const result = await queryDocuments(question)
+            const result = await queryDocuments(question, null, null, provider)
 
             setMessages(prev => [...prev, {
                 id: Date.now() + 1,
@@ -50,10 +51,14 @@ export default function Chat() {
 
             setSources(result.sources || [])
         } catch (error) {
+            const detail = error.response?.data?.detail || ''
+            const message = detail.includes('429') || detail.includes('quota')
+                ? `Rate limit hit for ${provider}. Try switching to a local model or wait a few minutes.`
+                : 'Sorry, something went wrong. Make sure the backend is running.'
             setMessages(prev => [...prev, {
                 id: Date.now() + 1,
                 role: 'assistant',
-                content: 'Sorry, something went wrong. Make sure the backend is running.',
+                content: message,
             }])
         } finally {
             setLoading(false)
@@ -146,6 +151,40 @@ export default function Chat() {
                         borderTop: '1px solid var(--border)',
                         background: 'var(--bg-secondary)',
                     }}>
+                        <div style={{
+                            display: 'flex',
+                            gap: '8px',
+                            marginBottom: '10px',
+                        }}>
+                            {['mistral', 'gemini-2.5-flash', 'gemini-3.5-flash'].map(p => (
+                                <button
+                                    key={p}
+                                    onClick={() => setProvider(p)}
+                                    style={{
+                                        padding: '4px 10px',
+                                        borderRadius: 'var(--radius-sm)',
+                                        border: '1px solid',
+                                        borderColor: provider === p
+                                            ? 'var(--accent)'
+                                            : 'var(--border)',
+                                        background: provider === p
+                                            ? 'var(--accent-dim)'
+                                            : 'transparent',
+                                        color: provider === p
+                                            ? 'var(--accent)'
+                                            : 'var(--text-muted',
+                                        cursor: 'pointer',
+                                        fontSize: '11px',
+                                        fontWeight: provider === p
+                                            ? 600
+                                            : 400,
+                                        transition: 'all 0.15s ease',
+                                    }}
+                                >
+                                    {p}
+                                </button>
+                            ))}
+                        </div>
                         <form
                             onSubmit={handleSubmit}
                             style={{

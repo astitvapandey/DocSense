@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     # Database
     database_url: str = Field(default="sqlite+aiosqlite:///./docsense.db")
 
+    # API Keys - set in .env
+    google_api_key: str = Field(default="")
+
     @property
     def chroma_persist_path(self) -> Path:
         return ROOT_DIR / self.chroma_persist_dir
