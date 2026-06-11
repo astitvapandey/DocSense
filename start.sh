@@ -1,5 +1,15 @@
 #!/bin/zsh
 
+if [ "$1" = "docker" ]; then
+    echo "Starting Ollama for Docker mode..."
+    ollama serve &
+    sleep 2
+    echo "Running Docker containers..."
+    docker compose up
+    wait
+    exit 0
+fi
+
 echo "Starting DocSense..."
 
 # start Ollama
@@ -10,7 +20,7 @@ sleep 2
 # start MLflow
 echo "-> Starting MLflow..."
 source .venv/bin/activate
-mlflow server --host 0.0.0.0 --port=5001 &
+mlflow server --host 0.0.0.0 --port 5001 &
 sleep 3
 
 # start Backend

@@ -13,6 +13,7 @@ RUN curl -LsSf https://astral.sh/uv/install.sh | sh
 ENV PATH="/root/.local/bin:$PATH"
 
 WORKDIR /app
+ENV PATH="/app/.venv/bin:$PATH"
 
 # copy dependency files first for layer caching
 COPY pyproject.toml uv.lock ./
@@ -30,4 +31,4 @@ RUN mkdir -p chroma_db logs mlruns
 # export port
 EXPOSE 8000
 
-CMD ["uv", "run", "python", "-m", "backend.main"]
+CMD ["/app/.venv/bin/python", "-m", "backend.main"]
