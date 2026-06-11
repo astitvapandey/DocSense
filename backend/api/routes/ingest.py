@@ -1,7 +1,7 @@
 import shutil
 import tempfile
 from pathlib import Path
-from fastapi import APIRouter, UploadFile, File, HTTPException
+from fastapi import APIRouter, UploadFile, File, HTTPException, Form
 from loguru import logger
 
 from backend.core.ingestion.pipeline import ingest_file
@@ -10,7 +10,7 @@ from backend.api.models.schemas import IngestResponse
 router = APIRouter()
 
 @router.post("/ingest/file", response_model = IngestResponse)
-async def ingest_document(file: UploadFile = File(...)):
+async def ingest_document(file: UploadFile = File(...), session_id: str = Form(default = None)):
     """
     Upload and ingest a document into the vector store.
     Accepts PDF, TXT, and MD files.
@@ -39,7 +39,7 @@ async def ingest_document(file: UploadFile = File(...)):
 
     try:
         logger.info(f"Ingesting uploaded file: {file.filename}")
-        result = ingest_file(tmp_path)
+        result = ingest_file(tmp_path, session_id = session_id)
 
         # override filename in result with original name
         result["filename"] = file.filename

@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     # RAG
     chunk_size: int = Field(default=512)
     chunk_overlap: int = Field(default=64)
-    retrieval_top_k: int = Field(default=10)
+    retrieval_top_k: int = Field(default=20)
     rerank_top_n: int = Field(default=4)
     vision_chunk_size: int = Field(default=1024)
     vision_chunk_overlap: int = Field(default=200)

@@ -8,7 +8,7 @@ from backend.core.ingestion.chunker import chunk_documents
 from backend.core.retrieval.vector_store import add_chunks_to_store
 from backend.core.config import Settings, settings
 
-def ingest_file(file_path: Path) -> dict:
+def ingest_file(file_path: Path, session_id: str = None) -> dict:
     """
     Full ingestion pipeline for a single file:
     Load -> Chunk -> Embed -> Store
@@ -29,12 +29,13 @@ def ingest_file(file_path: Path) -> dict:
             documents,
             chunk_size = settings.vision_chunk_size,
             chunk_overlap = settings.vision_chunk_overlap,
+            method = "semantic",
         )
     else:
         chunks = chunk_documents(documents)
 
     # step 3: Embed and store
-    ids = add_chunks_to_store(chunks)
+    ids = add_chunks_to_store(chunks, collection_name = session_id)
 
     latency_ms = (time.time() - start) * 1000
 

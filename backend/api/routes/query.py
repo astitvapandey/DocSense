@@ -26,6 +26,7 @@ async def query_documents(request: QueryRequest):
             top_k = request.top_k,
             top_n = request.top_n,
             provider = request.provider,
+            session_id = request.session_id,
         )
 
         return QueryResponse(**result)

@@ -7,7 +7,7 @@ from langchain_core.runnables import RunnablePassthrough
 
 from backend.core.generation.llm import get_llm
 from backend.core.generation.prompts import RAG_PROMPT
-from backend.core.retrieval.vector_store import similarity_search
+from backend.core.retrieval.vector_store import hybrid_search
 from backend.core.retrieval.reranker import rerank
 from backend.core.config import settings
 from backend.mlops.tracking import log_query_run
@@ -33,6 +33,7 @@ def query(
         top_k: int = None,
         top_n: int = None,
         provider: str = None,
+        session_id: str = None,
 ) -> dict:
     """
     Full RAG pipeline:
@@ -50,7 +51,7 @@ def query(
     logger.info(f"Processing query: '{question[:80]}'")
 
     # step 1 + 2: Retrieval
-    retrieved_chunks = similarity_search(question, k = top_k)
+    retrieved_chunks = hybrid_search(question, k = top_k, collection_name = session_id)
 
     # step 3: Rerank
     reranked_chunks = rerank(question, retrieved_chunks, top_n = top_n)
@@ -75,7 +76,7 @@ def query(
             "filename": doc.metadata.get("filename", "unknown"),
             "chunk_index": doc.metadata.get("chunk_index", 0),
             "rerank_score": doc.metadata.get("rerank_score", 0),
-            "preview": doc.page_content[:200],
+            "preview": doc.page_content,
             "chunk_size": doc.metadata.get("chunk_size", settings.chunk_size),
             "chunk_overlap": doc.metadata.get("chunk_overlap", settings.chunk_overlap),
         }

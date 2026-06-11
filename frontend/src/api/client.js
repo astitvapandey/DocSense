@@ -1,3 +1,7 @@
+// generate a unique session ID for this browser session
+// each page load gets a fresh isolated document store
+const SESSION_ID = crypto.randomUUID()
+
 import axios from 'axios'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
@@ -16,6 +20,7 @@ export const queryDocuments = async (question, topK = null, topN = null, provide
         top_k: topK,
         top_n: topN,
         provider: provider,
+        session_id: SESSION_ID
     })
     return response.data
 }
@@ -23,6 +28,7 @@ export const queryDocuments = async (question, topK = null, topN = null, provide
 export const ingestFile = async (file) => {
     const formData = new FormData()
     formData.append('file', file)
+    formData.append('session_id', SESSION_ID)
     const response = await client.post('/api/v1/ingest/file', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
     })
