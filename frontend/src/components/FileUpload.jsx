@@ -10,7 +10,7 @@ export default function FileUplaod() {
     const handleFile = async (file) => {
         if (!file) return
         setStatus('loading')
-        setMessage('Ingesting ${file.name}...')
+        setMessage(`Ingesting ${file.name}...`)
 
         try {
             const result = await ingestFile(file)
@@ -50,7 +50,7 @@ export default function FileUplaod() {
             onDragOver={(e) => e.preventDefault()}
             onClick={() => fileInputRef.current?.click()}
             style={{
-                border: '1.5px dashed ${statusColors[status]}',
+                border: `1.5px dashed ${statusColors[status]}`,
                 borderRadius: 'var(--radius-md)',
                 padding: '20px',
                 cursor: 'pointer',

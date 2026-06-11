@@ -1,0 +1,52 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./chroma_db:/app/chroma_db
+      - ./logs:/app/logs
+      - ./mlruns:/app/mlruns
+      - ./data:/app/data
+    environment:
+      - OLLAMA_BASE_URI=http://host.docker.internal:11434
+      - MLFLOW_TRACKING_URI=http://mlflow:5001
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+    depends_on:
+      mlflow:
+        condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+  
+  mlflow:
+    image: python:3.11-slim
+    command: >
+      sh -c "pip install mlflow==2.13.0 setuptools==69.5.1 -q &&
+             mlflow server --host 0.0.0.0 --port 5001"
+    ports:
+      - "5001:5001"
+    volumes:
+      - ./mlruns:/mlruns
+    environment:
+      - MLFLOW_BACKEND_STORE_URI=sqlite:///mlruns/mlflow.chroma_db
+      - MLFLOW_DEFAULT_ARTIFACT)ROOT=/mlruns
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s

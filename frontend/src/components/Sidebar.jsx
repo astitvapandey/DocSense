@@ -62,7 +62,7 @@ export default function Sidebar() {
                             cursor: 'pointer',
                             display: 'flex',
                             alignItems: 'center',
-                            justifyContext: 'center',
+                            justifyContent: 'center',
                             transition: 'all 0.15s ease',
                         }}
                     >

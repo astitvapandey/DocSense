@@ -10,8 +10,8 @@ sleep 2
 # start MLflow
 echo "-> Starting MLflow..."
 source .venv/bin/activate
-mlflow server --host 0.0.0.0 -- port 5001 &
-sleep 1
+mlflow server --host 0.0.0.0 --port=5001 &
+sleep 3
 
 # start Backend
 echo "-> Starting Backend..."
